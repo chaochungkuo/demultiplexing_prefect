@@ -122,6 +122,21 @@ def test_samples_from_fastq_dir_preserves_project_folders(tmp_path: Path) -> Non
     ]
 
 
+def test_samples_from_fastq_dir_preserves_projects_with_top_level_undetermined(
+    tmp_path: Path,
+) -> None:
+    _touch(tmp_path / "Undetermined_S0_R1_001.fastq.gz")
+    r1_a = _touch(tmp_path / "project-a" / "sampleA_S1_R1_001.fastq.gz")
+    r1_b = _touch(tmp_path / "project-b" / "sampleB_S1_R1_001.fastq.gz")
+
+    samples = demux_mod._samples_from_fastq_dir(tmp_path)
+
+    assert [(s.project, s.name, s.r1) for s in samples] == [
+        ("project-a", "sampleA", r1_a),
+        ("project-b", "sampleB", r1_b),
+    ]
+
+
 def test_samples_from_fastq_dir_ignores_project_qc_fastqs(tmp_path: Path) -> None:
     raw = _touch(tmp_path / "project-a" / "shared_S1_R1_001.fastq.gz")
     _touch(tmp_path / "project-a" / "qc" / "fastp_passthrough" / "shared_R1.fastq.gz")

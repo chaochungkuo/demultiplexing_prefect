@@ -40,7 +40,9 @@ def _group_fastqs(
     iterator = root.rglob("*") if recursive else root.glob("*")
     paths = [path for path in iterator if path.is_file()]
     has_top_level_fastq = any(
-        parse_fastq(path) for path in paths if path.parent == root
+        parse_fastq(path) and not _is_undetermined_path(path)
+        for path in paths
+        if path.parent == root
     )
     grouped: dict[tuple[str | None, str, int], dict[str, Path]] = defaultdict(dict)
     for path in paths:
@@ -48,7 +50,7 @@ def _group_fastqs(
             continue
         if not include_undetermined:
             # Skip undetermined reads
-            if any("undetermined" in part.lower() for part in path.parts):
+            if _is_undetermined_path(path):
                 continue
         parsed = parse_fastq(path)
         if not parsed:
@@ -65,6 +67,10 @@ def _is_under_qc_dir(root: Path, path: Path) -> bool:
     except ValueError:
         return False
     return "qc" in rel.parts
+
+
+def _is_undetermined_path(path: Path) -> bool:
+    return any("undetermined" in part.lower() for part in path.parts)
 
 
 def _project_from_fastq_path(root: Path, path: Path) -> str | None:
